@@ -1,0 +1,26 @@
+name: windows-smoke
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install PySide6
+      - name: Import app entrypoint
+        run: python -c "import app.main; print('app.main import ok')"
+      - name: Create Qt main window
+        run: python -c "from PySide6.QtWidgets import QApplication; from storage.database import Database; from ui.main_window import MainWindow; app=QApplication([]); db=Database('smoke.sqlite3'); db.initialize(); w=MainWindow(db); print('window ok'); w.close()"
+      - name: Crawl + CSV smoke
+        run: python -m unittest tests.test_smoke_runtime.RuntimeSmokeTests.test_minimal_crawl_and_csv_export -v
